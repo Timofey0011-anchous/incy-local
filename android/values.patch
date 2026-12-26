@@ -1,0 +1,18 @@
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -512,2 +512,2 @@ Time: %5$s"</string>
+-    <string name="reset_routing_profiles_confirm">Restore the built-in routing profiles and clear downloaded geo files?</string>
+-    <string name="reset_routing_profiles_subtitle">Restore built-in profiles, clear downloaded geo files</string>
++    <string name="reset_routing_profiles_confirm">Select RoscomVPN as the active profile and keep other profiles?</string>
++    <string name="reset_routing_profiles_subtitle">Select RoscomVPN and keep other profiles</string>
+@@ -639 +639 @@ Time: %5$s"</string>
+-    <string name="settings_auto_update_desc">Update providers automatically</string>
++    <string name="settings_auto_update_desc">Every 24 hours</string>
+@@ -655 +655 @@ Time: %5$s"</string>
+-    <string name="settings_kill_switch_desc">Block internet without tunnel</string>
++    <string name="settings_kill_switch_desc">Enable system lockdown below for protection when the VPN stops</string>
+@@ -770 +770 @@ Time: %5$s"</string>
+-    <string name="subscription_custom_interval_hint">Otherwise uses general setting</string>
++    <string name="subscription_custom_interval_hint">Updates every 24 hours</string>
+@@ -980,0 +981 @@ are on the same Wi-Fi network"</string>
++

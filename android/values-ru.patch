@@ -1,0 +1,18 @@
+--- a/res/values-ru/strings.xml
++++ b/res/values-ru/strings.xml
+@@ -486,2 +486,2 @@
+-    <string name="reset_routing_profiles_confirm">Восстановить встроенные профили маршрутизации и очистить загруженные geo-файлы?</string>
+-    <string name="reset_routing_profiles_subtitle">Вернуть встроенные профили, очистить загруженные geo-файлы</string>
++    <string name="reset_routing_profiles_confirm">Сделать RoscomVPN активным профилем? Другие профили сохранятся.</string>
++    <string name="reset_routing_profiles_subtitle">Выбрать RoscomVPN и сохранить остальные профили</string>
+@@ -613 +613 @@
+-    <string name="settings_auto_update_desc">Автоматически обновлять провайдеров</string>
++    <string name="settings_auto_update_desc">Каждые 24 часа</string>
+@@ -629 +629 @@
+-    <string name="settings_kill_switch_desc">Блокировать интернет без туннеля</string>
++    <string name="settings_kill_switch_desc">Для защиты после остановки VPN включите системную блокировку ниже</string>
+@@ -744 +744 @@
+-    <string name="subscription_custom_interval_hint">Иначе используется общий</string>
++    <string name="subscription_custom_interval_hint">Обновление каждые 24 часа</string>
+@@ -953,0 +954 @@
++

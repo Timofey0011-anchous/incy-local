@@ -5,11 +5,27 @@ import org.objectweb.asm.*;
 import org.objectweb.asm.tree.*;
 public class Patch implements Opcodes {
  static String p="llc/itdev/incy/",e=p+"b/b/a", v=p+"b/c/c/v",h="local/Extra",f="Lkotlin/jvm/functions/Function0;";
- static int rows,labels,defaults,vm;
+ static int rows,labels,defaults,vm,tunGuards;
  static MethodInsnNode call(String name,String d){return new MethodInsnNode(INVOKESTATIC,h,name,d);}
  static AbstractInsnNode prior(AbstractInsnNode i){do{i=i.getPrevious();}while(i.getOpcode()<0);return i;} static byte[] patch(byte[] data){
  ClassNode c=new ClassNode();new ClassReader(data).accept(c,0);String n=c.name;boolean menus=PrivateMenus.apply(c);boolean changed=Managed.apply(c)||menus;
  for(var m:c.methods){var l=m.instructions;boolean settings=false;String control="";boolean firstGroup=true;
+ if(n.equals(p+"platform/WindowsTunWorker")&&m.name.equals("connectService")&&m.desc.equals("(J)Lcom/sun/jna/Pointer;")){
+ // Match the firewall check. A null service selects the original UAC worker.
+ if((m.access&(ACC_PRIVATE|ACC_STATIC))!=ACC_PRIVATE||
+    c.methods.stream().noneMatch(x->x.name.equals("installedLauncher")&&x.desc.equals("()Z")&&(x.access&(ACC_PRIVATE|ACC_STATIC))==ACC_PRIVATE))
+   throw new IllegalStateException("Unexpected WindowsTunWorker API");
+ var guard=new InsnList();
+ var installed=new LabelNode();
+ guard.add(new VarInsnNode(ALOAD,0));
+ guard.add(new MethodInsnNode(INVOKESPECIAL,n,"installedLauncher","()Z"));
+ guard.add(new JumpInsnNode(IFNE,installed));
+ guard.add(new InsnNode(ACONST_NULL));
+ guard.add(new InsnNode(ARETURN));
+ guard.add(installed);
+ guard.add(new FrameNode(F_SAME,0,null,0,null));
+ l.insert(guard);changed=true;tunGuards++;
+ }
  for(var i:l.toArray()){
  int op=i.getOpcode();var a=new MethodNode();
  String model=p+"domain/model/",pol="local/Daily";
@@ -76,5 +92,6 @@ if(i instanceof LdcInsnNode x){
  public static void main(String[] args)throws Exception{
  try(JarFile jar=new JarFile(args[0]);JarOutputStream out=new JarOutputStream(new FileOutputStream(args[1]))){
  for(var en:Collections.list(jar.entries())){var name=en.getName();byte[] b;try(var stream=jar.getInputStream(en)){b=stream.readAllBytes();}out.putNextEntry(new JarEntry(name));out.write(name.startsWith(p)&&name.endsWith(".class")?patch(b):b);out.closeEntry();}}
+ if(tunGuards!=1)throw new IllegalStateException("Expected one Windows TUN service guard, got "+tunGuards);
  System.out.println("rows="+rows+" labels="+labels+" defaults="+defaults+" vm="+vm);if(rows!=1||labels==0||vm==0)throw new Error();}
 }

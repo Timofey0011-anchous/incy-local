@@ -1,6 +1,18 @@
 package local;
 import java.io.*;import java.util.Objects;import java.nio.file.*;
 public class Probe {
+ static void checkPortableTun(Path root)throws Exception{
+ var type=Class.forName("llc.itdev.incy.platform.WindowsTunWorker");
+ var worker=type.getField("INSTANCE").get(null);
+ var trusted=type.getDeclaredMethod("trustedWorker");
+ trusted.setAccessible(true);
+ File image=(File)trusted.invoke(worker);
+ assert Files.isSameFile(image.toPath(),root.resolve("app/resources/bin/incy-worker.exe"));
+ var connect=type.getDeclaredMethod("connectService",long.class);
+ connect.setAccessible(true);
+ assert connect.invoke(worker,System.nanoTime()+1_000_000_000L)==null : "Portable TUN contacted the system service";
+ System.out.println("Portable TUN verified");
+ }
  public static void main(String[] args)throws Exception{
  Path root=Path.of(System.getProperty("jpackage.app-path")).getParent();
  try(PrintStream log=new PrintStream(root.resolve("probe.txt").toFile())){
@@ -9,6 +21,7 @@ public class Probe {
  System.out.println(System.getProperty("java.version"));Class<?> paths=Class.forName("llc.itdev.incy.platform.c");
  File dir=(File)paths.getMethod("getConfigDir").invoke(paths.getField("INSTANCE").get(null));
  System.out.println(dir);assert Files.isSameFile(dir.toPath(),root.resolve("config"));
+ checkPortableTun(root);
  DailyTest.main(args);
  var pm=new llc.itdev.incy.data.local.PreferencesManager();
  var current=pm.b();var js=new org.json.JSONObject(Files.readString(root.resolve("config/preferences.json")));for(String key:js.keySet())if(!Objects.equals(js.get(key),Test.field(current,key)))throw new AssertionError(key);

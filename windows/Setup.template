@@ -6,7 +6,7 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using System.Drawing;
 [assembly:AssemblyTitle("INCY Local · Установка")]
-[assembly:AssemblyVersion("3.9.12.3")]
+[assembly:AssemblyVersion("3.9.12.4")]
 class Setup {
  const string title="INCY Local  ·  3.9.12";
  static string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","INCY Local");
@@ -21,7 +21,7 @@ class Setup {
  if(!File.Exists(jar)||!File.Exists(Path.Combine(dest,"config",".portable"))||!File.Exists(Path.Combine(dest,"app","zxing-core.jar")))throw new IOException("Выберите папку INCY Local 3.9.12 либо новую папку.");
  var before=Hash(jar);
  if(before=="NEWHASH"){if(bar!=null)bar.Value=100;return;}
- if(before!="6EF8123598E1078F9B090693EDF622D5E493D1F3E8EB415BE927B936C0493451"&&before!="31766EBDDBDBE6B1CFD91C532A45DD06166FBC900B717D038DCBA0317C16E285"&&before!="E5D537F6303B142B71E1186F832D2FF8F22A6A6B3E9296D4538C2EC24E9D490A"&&before!="2B79137923EA71C470D24C59A7030A0B25D86ECAED343D065C31705261B366FE"&&before!="8131C3E9A952BD4CAAFCC440223BD8EBE8E42115841CEB87BDC533002655BFFB")throw new IOException("Неизвестная версия приложения. Выберите новую папку.");
+ if(before!="6EF8123598E1078F9B090693EDF622D5E493D1F3E8EB415BE927B936C0493451"&&before!="31766EBDDBDBE6B1CFD91C532A45DD06166FBC900B717D038DCBA0317C16E285"&&before!="E5D537F6303B142B71E1186F832D2FF8F22A6A6B3E9296D4538C2EC24E9D490A"&&before!="2B79137923EA71C470D24C59A7030A0B25D86ECAED343D065C31705261B366FE"&&before!="8131C3E9A952BD4CAAFCC440223BD8EBE8E42115841CEB87BDC533002655BFFB"&&before!="2A9F9AA99FBDAC7B5521E14E18979A6B69BF011A1B9C4D5B92EE818F2D3257FC")throw new IOException("Неизвестная версия приложения. Выберите новую папку.");
  if(bar!=null&&MessageBox.Show("Обновить INCY Local в этой папке? Перед обновлением полностью закройте приложение. Подписки и настройки сохранятся.",title,MessageBoxButtons.OKCancel)!=DialogResult.OK)throw new OperationCanceledException();
  foreach(var proc in Process.GetProcessesByName("incy")){
  using(proc){

@@ -31,5 +31,5 @@ try {
  try {Sign-PersonalBuild "$build/unsigned.apk" "$pwd/build/final.apk"}
  finally {Remove-Item Env:INCY_MOD_PASS -ErrorAction SilentlyContinue}
  ./verify.ps1
- Copy-Item build/final.apk ../outputs/INCY-Local-4.0.8-Final.apk
+ Copy-Item build/final.apk ../outputs/INCY-Local-4.0.9-Final.apk
 }finally{Pop-Location}

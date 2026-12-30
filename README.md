@@ -1,6 +1,8 @@
 # INCY Local
 
-Приватный монорепозиторий локальных модификаций VPN-клиента INCY. Поддерживаются Android 4.0.8 (414, ARMv7/ARM64, API 24+) и Windows 3.9.12 (x64, Setup и portable). Основные дополнения — раздел «Серверы VLESS» с PIN, профиль RoscomVPN, фиксированные суточные обновления и сортировка по имени.
+Приватный монорепозиторий локальных модификаций VPN-клиента INCY. Поддерживаются Android 4.0.9 (415, ARMv7/ARM64, API 24+) и Windows 3.9.12 (x64, Setup и portable). Основные дополнения — раздел «Серверы VLESS» с PIN, профиль RoscomVPN, фиксированные суточные обновления и сортировка по имени.
+
+На Android карточки VPN и раскрытые списки не показывают описание и объявление провайдера. Повторный импорт не нужен.
 
 ## Быстрый старт
 
@@ -28,7 +30,7 @@
 
 ~~~powershell
 $serial = Read-Host 'ADB serial тестового устройства'
-& "$env:ANDROID_HOME/platform-tools/adb.exe" -s $serial install -r outputs/INCY-Local-4.0.8-Final.apk
+& "$env:ANDROID_HOME/platform-tools/adb.exe" -s $serial install -r outputs/INCY-Local-4.0.9-Final.apk
 ./android/test-android.ps1 -Serial $serial
 ~~~
 
@@ -36,4 +38,4 @@ $serial = Read-Host 'ADB serial тестового устройства'
 
 ## Происхождение
 
-База — [INCY Android 4.0.8](https://github.com/INCY-DEV/incy-platforms/releases/tag/android-v4.0.8) и [Desktop 3.9.12](https://github.com/INCY-DEV/incy-platforms/releases/tag/desktop-v3.9.12). Полные исходники оригинального приложения и встроенного ядра в этих материалах отсутствуют. Исходные уведомления поставок остаются при восстановлении. Для ZXing сохранена [лицензия](windows/LICENSE-ZXing.txt). ASM 9.9 используется как инструмент сборки. Геоданные — [GeoIP](https://github.com/hydraponique/roscomvpn-geoip) и [GeoSite](https://github.com/hydraponique/roscomvpn-geosite) из профиля RoscomVPN. Права на сторонние компоненты остаются у их владельцев. Разрешение на публичное распространение не установлено.
+База — [INCY Android 4.0.9](https://github.com/INCY-DEV/incy-platforms/releases/tag/android-v4.0.9) и [Desktop 3.9.12](https://github.com/INCY-DEV/incy-platforms/releases/tag/desktop-v3.9.12). Полные исходники оригинального приложения и встроенного ядра в этих материалах отсутствуют. Исходные уведомления поставок остаются при восстановлении. Для ZXing сохранена [лицензия](windows/LICENSE-ZXing.txt). ASM 9.9 используется как инструмент сборки. Геоданные — [GeoIP](https://github.com/hydraponique/roscomvpn-geoip) и [GeoSite](https://github.com/hydraponique/roscomvpn-geosite) из профиля RoscomVPN. Права на сторонние компоненты остаются у их владельцев. Разрешение на публичное распространение не установлено.

@@ -37,7 +37,7 @@
     const/4 v3,1
     new-instance v1,Llocal/inspector/Seed;
     invoke-direct {v1,v0,v3},Llocal/inspector/Seed;-><init>(La6/j;I)V
-    invoke-static {v1},Lnf/a0;->D(Lcf/o;)Ljava/lang/Object;
+    invoke-static {v1},Lnf/z;->D(Lcf/o;)Ljava/lang/Object;
     sget-object v0,Llg/v3;->b:Ld6/a;
     sget-object v1,Llg/v3;->a:[Lkotlin/reflect/KProperty;
     aget-object v1,v1,v2
@@ -46,7 +46,7 @@
     check-cast v0,La6/j;
     new-instance v1,Llocal/inspector/Seed;
     invoke-direct {v1,v0,v2},Llocal/inspector/Seed;-><init>(La6/j;I)V
-    invoke-static {v1},Lnf/a0;->D(Lcf/o;)Ljava/lang/Object;
+    invoke-static {v1},Lnf/z;->D(Lcf/o;)Ljava/lang/Object;
     invoke-static {p0}, Llocal/inspector/Daily;->boot(Landroid/content/Context;)V
     :end
     return-void

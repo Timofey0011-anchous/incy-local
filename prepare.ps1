@@ -31,13 +31,18 @@ try {
    Copy-Item shared/*.dat $geo
  }
  if($Platform -ne 'windows'){
-   Get-VerifiedInput Incy.apk "$release/android-v4.0.8/Incy.apk" C49F3D1EA70750D6201F9A6F54AE465353D2EB4B3D7672D74360FC119EC37B19
+   Get-VerifiedInput Incy.apk "$release/android-v4.0.9/Incy.apk" 52A409848771610568360F2F818D0A8AAB4225373F1E1C3253CCB3BA220E93F6
    Get-VerifiedInput apktool.jar 'https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar' DBF930B076C6B9BE08D57C449CACEFC3BDD6B71EBD59B3066FC0E1F5B14F9423
    if(Test-Path android/inc){throw 'Use a clean checkout or move the generated android/inc directory first'}
    java -jar .cache/apktool.jar d -p android/fw .cache/Incy.apk -o android/inc
    if($LASTEXITCODE){throw 'APK decode'}
    git apply --whitespace=nowarn --no-index --directory=android/inc --unidiff-zero android/values.patch android/values-ru.patch android/client.patch
-   if($LASTEXITCODE){throw 'strings'}
+   if($LASTEXITCODE){throw 'Android resource or client patch failed'}
+   # 4.0.9: serverDescription and announce must stay in the model, outside the UI.
+   $cards='ch/u0','ch/p2','xg/p0','zg/f0' | ForEach-Object {"android/inc/smali_classes3/$_.smali"}
+   if(Select-String -LiteralPath $cards -SimpleMatch -Quiet -Pattern 'SubscriptionConfig$PremiumSettings;->a:Ljava/lang/String;','Subscription;->q:Ljava/lang/String;'){
+      throw 'Unexpected subscription description or announcement in Android UI'
+   }
    Push-Location android/inc
    try {
       Remove-Item -LiteralPath smali_classes3/wg/a0.smali

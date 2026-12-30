@@ -57,7 +57,7 @@ public final class Defaults {
             }
             if(mode==0||mode==3){
                 flags(p,reset,ON,true); flags(p,reset,OFF,false);
-                set(p,reset,"custom_user_agent","INCY/4.0.8/android");
+                set(p,reset,"custom_user_agent","INCY/4.0.9/android");
                 set(p,reset,"log_level","none");
                 set(p,reset,"log_retention",1);
             }

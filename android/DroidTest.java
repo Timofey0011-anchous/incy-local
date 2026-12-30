@@ -11,7 +11,7 @@ public class DroidTest{
  throw new AssertionError();}
  static void check(boolean b){if(!b)throw new AssertionError();}
  static int count(Object item,long now)throws Exception{
- Object result=Class.forName("sg.i0").getMethod("a",List.class,boolean.class,long.class,long.class,Map.class).invoke(null,Arrays.asList(item),true,1L,now,Collections.emptyMap());
+ Object result=Class.forName("sg.j0").getMethod("a",List.class,boolean.class,long.class,long.class,Map.class).invoke(null,Arrays.asList(item),true,1L,now,Collections.emptyMap());
  return ((List)result.getClass().getField("b").get(result)).size();}
  public static void main(String[] args)throws Exception{
  long day=Long.parseLong(args[0]);long start=System.currentTimeMillis();Object s=sub("https://example.org/fixture",start);

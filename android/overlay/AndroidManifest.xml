@@ -176,6 +176,9 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
+        <service android:enabled="false" android:exported="false" android:name="androidx.appcompat.app.AppLocalesMetadataHolderService">
+            <meta-data android:name="autoStoreLocales" android:value="@bool/auto_store_locales"/>
+        </service>
         <service android:exported="false" android:foregroundServiceType="specialUse" android:name="llc.itdev.incy.service.IncyVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:process=":vpn">
             <intent-filter>
                 <action android:name="android.net.VpnService"/>
@@ -211,6 +214,13 @@
                 <action android:name="llc.itdev.incy.STATUS"/>
             </intent-filter>
         </receiver>
+        <service android:exported="false" android:name="llc.itdev.incy.service.IncyFirebaseMessagingService">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="@string/provider_channel_id"/>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_launcher_foreground"/>
         <service android:enabled="true" android:exported="true" android:icon="@drawable/ic_incy_tile" android:label="INCY · Local" android:name="llc.itdev.incy.service.VpnQuickSettingsTile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>

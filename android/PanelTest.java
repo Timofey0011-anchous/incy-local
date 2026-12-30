@@ -11,10 +11,19 @@ public class PanelTest {
         check(Panel.parse(changed).name.equals("Серый список + #"));
         check(Panel.parse(raw).data.getJSONObject("Параметры").getString("extra").equals("a+b"));
         check(Panel.parse(raw).data.getInt("Порт")==443);
+        check(Panel.parse(raw).data.getString("Адрес").equals("[::1]"));
+        check(Panel.parse("vless://test@example.org:443").name.equals("example.org"));
         check(Panel.split(raw+"\r\n"+changed).size()==2);
         check(Panel.split(Base64.encodeToString((raw+"\n"+changed).getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP)).size()==2);
         String data="{ \"remarks\":\"Test\", \"outbounds\":[{\"protocol\":\"freedom\"}],\"unknown\":\"}]\" }";
         check(Panel.split("["+data+","+data+"]").get(1).raw.equals(data));
+        check(Panel.split("["+data+"]").get(0).data.getString("unknown").equals("}]"));
+        check(Panel.split("["+data+"]").get(0).searchName.equals("test"));
+        for(String invalid:new String[]{"[{}]","[["+data+"]]","["+data+",null]"}){
+            boolean rejected=false;
+            try{Panel.split(invalid);}catch(Exception expected){rejected=true;}
+            check(rejected);
+        }
         check(Panel.parse(Panel.rename(data,"Имя")).data.getString("unknown").equals("}]"));
         boolean bad=false;
         try{Panel.parse("vless://x@example.org:99999");}catch(Exception e){bad=true;}

@@ -25,7 +25,23 @@ public class Test {
  String pin=Objects.requireNonNull(System.getenv("INCY_TEST_PIN")); assert Extra.valid(pin.toCharArray())&&!Extra.valid((pin+"0").toCharArray());
  String uri="vless://11111111-2222-4333-8444-555555555555@example.org:443?security=reality&type=grpc&sni=example.org&sid=aa&unknown=42#Test";
  var list=Extra.parse(Base64.getEncoder().encodeToString(uri.getBytes()));assert list.size()==1;
- var entry=list.get(0);System.out.println(entry.name()+" "+entry.data().length());assert entry.raw().equals(uri);assert entry.data().optString("shortId").equals("aa");
+ var entry=list.get(0);assert entry.raw().equals(uri);assert entry.data().optString("shortId").equals("aa");
  assert Extra.link(entry.data()).contains("sid=aa");assert Extra.rename(uri,"X").endsWith("#X");assert Extra.qr(uri).getWidth()==420;
  assert Extra.parse("[{\"remarks\":\"a\"},{\"remarks\":\"b\"}]").size()==2;
- assert entry.data().getJSONObject("query").getString("unknown").equals("42");javax.swing.SwingUtilities.invokeAndWait(()->{try{Extra x=new Extra(fac.getClass().getMethod("a",type).invoke(fac,type.getEnumConstants()[4]));Extra.servers=kotlinx.coroutines.flow.StateFlowKt.MutableStateFlow(List.of(new llc.itdev.incy.data.b.b().a(uri,null)));x.showPanel();assert x.items.size()==1;assert x.rows.getRowCount()>60;assert x.src.getText().contains("sid=aa");x.search.setText("absent");assert x.items.size()==0;x.win.dispose();}catch(Exception e){throw new RuntimeException(e);}});System.out.println("OK");}}
+ assert entry.data().getJSONObject("query").getString("unknown").equals("42");
+ javax.swing.SwingUtilities.invokeAndWait(()->{try{
+  Extra x=new Extra(fac.getClass().getMethod("a",type).invoke(fac,type.getEnumConstants()[4]));
+  try{
+   Extra.servers=kotlinx.coroutines.flow.StateFlowKt.MutableStateFlow(List.of(new llc.itdev.incy.data.b.b().a(uri,null)));
+   x.showPanel();assert x.items.size()==1;assert x.rows.getRowCount()>60;assert x.src.getText().contains("sid=aa");
+   var other=new Extra.Entry("Серый список",new JSONObject().put("address","Example.org"),"second",true);
+   x.all=List.of(entry,other);x.filter();x.list.setSelectedIndex(1);
+   x.search.setText("EXAMPLE");assert x.items.size()==2&&x.list.getSelectedValue()==other;
+   x.gray.doClick();assert x.items.size()==1&&x.src.getText().equals("second");
+   x.search.setText("absent");assert x.items.isEmpty()&&x.src.getText().isEmpty();
+   x.gray.doClick();x.all=Extra.parse(new JSONObject().put("long","a".repeat(100000)).toString());
+   x.search.setText("");assert x.json.getText().length()>100000;
+  }finally{x.win.dispose();}
+ }catch(Exception e){throw new RuntimeException(e);}});
+ System.out.println("Panel checks OK");
+ }}

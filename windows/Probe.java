@@ -28,6 +28,6 @@ public class Probe {
  var repoType=Class.forName("llc.itdev.incy.data.c.d");var repo=repoType.getConstructor(pm.getClass(),File.class,File.class,File.class,int.class).newInstance(pm,null,null,null,14);
  var profile=kotlinx.serialization.json.Json.Default.decodeFromString(llc.itdev.incy.domain.model.RoutingProfile.Companion.serializer(),Files.readString(root.resolve("config/routing/"+Test.field(current,"selectedProfileId")+".json")));
  System.out.println("geo "+repoType.getMethod("c",profile.getClass()).invoke(repo,profile));var flow=(kotlinx.coroutines.flow.Flow<?>)repoType.getMethod("c").invoke(repo);Object active=kotlinx.coroutines.BuildersKt.runBlocking(kotlin.coroutines.EmptyCoroutineContext.INSTANCE,(scope,cont)->kotlinx.coroutines.flow.FlowKt.first(flow,cont));System.out.println("selected "+Test.field(active,"id"));assert Test.field(active,"id").equals(Test.field(current,"selectedProfileId"));System.out.println("verified");GeoTest.run(repo);NetworkTest.run(pm,repo);
- }catch(Throwable ex){ex.printStackTrace(log);}
+ }catch(Throwable ex){ex.printStackTrace(log);log.flush();System.exit(1);}
  }System.exit(0);}
 }

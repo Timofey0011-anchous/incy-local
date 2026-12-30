@@ -74,13 +74,19 @@ public final class Defaults {
     static void install(File dir,String name,String sha) throws Exception{
         File dest=new File(dir,name);
         if(dest.isFile()&&dest.length()>0)return;
-        byte[] data=read(name);
-        StringBuilder hash=new StringBuilder();
-        for(byte b:MessageDigest.getInstance("SHA-256").digest(data))hash.append(String.format(Locale.ROOT,"%02x",b&255));
-        if(!sha.equals(hash.toString()))throw new IOException("Invalid geo asset");
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
         AtomicFile f=new AtomicFile(dest);
         FileOutputStream out=f.startWrite();
-        try{out.write(data);f.finishWrite(out);}catch(IOException ex){f.failWrite(out);throw ex;}
+        try{
+            try(InputStream in=app.getAssets().open("defaults/"+name)){
+                byte[] buf=new byte[32768];int n;
+                while((n=in.read(buf))!=-1){digest.update(buf,0,n);out.write(buf,0,n);}
+            }
+            StringBuilder hash=new StringBuilder();
+            for(byte b:digest.digest())hash.append(String.format(Locale.ROOT,"%02x",b&255));
+            if(!sha.equals(hash.toString()))throw new IOException("Invalid geo asset");
+            f.finishWrite(out);
+        }catch(IOException|RuntimeException ex){f.failWrite(out);throw ex;}
     }
     static void routing(Prefs p,boolean reset) throws Exception{
         String raw=(String)p.get("custom_profiles");

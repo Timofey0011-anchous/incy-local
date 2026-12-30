@@ -66,6 +66,7 @@ public final class Panel {
         Panel p=opened;
         if(p==null||p.a!=a)return;
         opened=null;
+        p.stopPreview();
         if(p.gate!=null)p.gate.dismiss();
         if(p.dialog!=null)p.dialog.dismiss();
         p.loaded.clear();p.link=p.source=p.label=p.query="";
@@ -180,14 +181,15 @@ public final class Panel {
         dialog.setOnDismissListener(d->{stopPreview();if(opened==this)opened=null;loaded.clear();link=source=label=query="";back=null;body=root=null;dialog=null;});
         dialog.show();servers();
     }
-    private Thread preview;
-    private volatile HttpURLConnection connection;
-    private void stopPreview(){
+    private volatile Thread preview;
+    private HttpURLConnection connection;
+    private synchronized void stopPreview(){
         Thread task=preview;
         preview=null;
         if(task==null)return;
         task.interrupt();
         HttpURLConnection current=connection;
+        connection=null;
         if(current!=null)new Thread(current::disconnect,"PreviewClose").start();
     }
     void page(String title,Runnable parent){
@@ -247,7 +249,8 @@ public final class Panel {
     }
     static class Item{
         Object model;String name,raw;JSONObject data;boolean generated;
-        Item(String name,String raw,JSONObject data){this.name=name;this.raw=raw;this.data=data;}
+        final String searchName;
+        Item(String name,String raw,JSONObject data){this.name=name;this.searchName=name.toLowerCase(Locale.ROOT);this.raw=raw;this.data=data;}
     }
     static Object field(Object o,String n)throws Exception{return o.getClass().getField(n).get(o);}
     static Object flow(Object vm,String n)throws Exception{
@@ -268,12 +271,12 @@ public final class Panel {
         else list(entries);
     }
     void list(List<Item> entries){
-        int count=0;for(Item it:entries)if(it.name.toLowerCase(Locale.ROOT).contains("серый список"))count++;
+        int count=0;for(Item it:entries)if(it.searchName.contains("серый список"))count++;
         add(text("СЕРВЕРЫ   "+entries.size()+"      СЕРЫЙ СПИСОК   "+count,12,muted));
         EditText search=edit("Поиск по названию",query,1);LinearLayout results=column();add(results);
         Change filter=s->{query=s;results.removeAllViews();ArrayList<Item> shown=new ArrayList<>();
             String term=s.toLowerCase(Locale.ROOT);
-            for(Item it:entries)if(term.isEmpty()||it.name.toLowerCase(Locale.ROOT).contains(term))shown.add(it);
+            for(Item it:entries)if(term.isEmpty()||it.searchName.contains(term))shown.add(it);
             display(results,shown,0);
         };observe(search,filter);filter.on(query);
     }
@@ -342,10 +345,11 @@ public final class Panel {
             String bodyText=json;add(action("Копировать JSON",()->copy(bodyText)));
             EditText find=edit("Поиск по JSON","",1);
             TextView code=text("",13,ink);code.setBackground(shape(panel));code.setPadding(dp(14),dp(14),dp(14),dp(14));code.setTypeface(Typeface.MONOSPACE);code.setTextIsSelectable(true);add(code);
+            SpannableString styled=new SpannableString(bodyText);
+            Matcher keys=Pattern.compile("\"[^\"\\n]*\"\\s*:").matcher(bodyText);
+            int n=0;while(keys.find()&&n++<3500)styled.setSpan(new ForegroundColorSpan(lime),keys.start(),keys.end(),33);
             Change render=q->{
-                SpannableString str=new SpannableString(bodyText);
-                Matcher keys=Pattern.compile("\"[^\"\\n]*\"\\s*:").matcher(bodyText);
-                int n=0;while(keys.find()&&n++<3500)str.setSpan(new ForegroundColorSpan(lime),keys.start(),keys.end(),33);
+                SpannableString str=q.isEmpty()?styled:new SpannableString(styled);
                 if(!q.isEmpty()){
                     Matcher hits=Pattern.compile(Pattern.quote(q),Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(bodyText);
                     int k=0;while(hits.find()&&k++<2000)str.setSpan(new BackgroundColorSpan(highlight),hits.start(),hits.end(),33);
@@ -395,24 +399,35 @@ public final class Panel {
         String data=raw.trim();
         if(data.startsWith("{")){
             JSONObject o=new JSONObject(data);
-            if(!o.has("outbounds")&&!o.has("protocol"))throw new IllegalArgumentException();
-            return new Item(o.optString("remarks",o.optString("tag","Профиль Xray")),raw,o);
+            return profile(raw,o);
         }
         Uri u=Uri.parse(data);
         if("vmess".equalsIgnoreCase(u.getScheme())&&!data.contains("@")){
             JSONObject o=new JSONObject(decode(data.substring(8).split("#",2)[0]));
             return new Item(o.optString("ps","VMess"),raw,o);
         }
-        if(u.getScheme()==null||u.getHost()==null||u.getHost().isEmpty()||!data.contains("://"))throw new IllegalArgumentException();
-        if("vless".equalsIgnoreCase(u.getScheme())&&(u.getPort()<1||u.getPort()>65535||u.getUserInfo()==null||u.getUserInfo().isEmpty()))throw new IllegalArgumentException();
-        JSONObject meta=new JSONObject().put("Протокол",u.getScheme()).put("Адрес",u.getHost()).put("Порт",u.getPort()).put("UUID / пароль",u.getUserInfo());
+        if(u.getScheme()==null||u.getEncodedAuthority()==null)throw new IllegalArgumentException();
+        String host=u.getHost();
+        int port;
+        // Older Android Uri implementations split the port at the first IPv6 colon.
+        if(u.getEncodedAuthority().contains("[")){
+            java.net.URI endpoint=new java.net.URI(u.getScheme()+"://"+u.getEncodedAuthority());
+            host=endpoint.getHost();port=endpoint.getPort();
+        }else port=u.getPort();
+        if(host==null||host.isEmpty())throw new IllegalArgumentException();
+        if("vless".equalsIgnoreCase(u.getScheme())&&(port<1||port>65535||u.getUserInfo()==null||u.getUserInfo().isEmpty()))throw new IllegalArgumentException();
+        JSONObject meta=new JSONObject().put("Протокол",u.getScheme()).put("Адрес",host).put("Порт",port).put("UUID / пароль",u.getUserInfo());
         JSONObject args=new JSONObject();
         String query=u.getEncodedQuery();
         if(query!=null)for(String pair:query.split("&")){
             String[] kv=pair.split("=",2);args.accumulate(Uri.decode(kv[0]),kv.length<2?"":Uri.decode(kv[1]));
         }
         meta.put("Параметры",args);
-        return new Item(u.getFragment()==null?u.getHost():u.getFragment(),raw,meta);
+        return new Item(u.getFragment()==null?host:u.getFragment(),raw,meta);
+    }
+    private static Item profile(String raw,JSONObject o){
+        if(!o.has("outbounds")&&!o.has("protocol"))throw new IllegalArgumentException();
+        return new Item(o.optString("remarks",o.optString("tag","Профиль Xray")),raw,o);
     }
     static List<Item> split(String data)throws Exception{
         String s=data.trim();
@@ -428,7 +443,8 @@ public final class Panel {
                 if(quoted && ch=='\\'){escaped=true;continue;}
                 if(ch=='"')quoted=!quoted;
                 if(!quoted && ch=='{' && depth++==0)start=i;
-                if(!quoted && ch=='}' && --depth==0)list.add(parse(s.substring(start,i+1)));
+                if(!quoted && ch=='}' && --depth==0)
+                    list.add(profile(s.substring(start,i+1),parsed.getJSONObject(list.size())));
             }
             if(parsed.length()!=list.size())throw new IllegalArgumentException();
         }else if(s.startsWith("{"))list.add(parse(s));
@@ -445,17 +461,19 @@ public final class Panel {
             if(!"https".equals(target.getProtocol())||target.getUserInfo()!=null)throw new IOException();
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
             HttpURLConnection c=(HttpURLConnection)target.openConnection();
-            connection=c;
             try{
-                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                synchronized(this){
+                    if(Thread.currentThread()!=preview||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                    connection=c;
+                }
                 c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(18000);c.setUseCaches(false);
-                c.setRequestProperty("User-Agent",incy?"INCY/1.2/Android":"LocalVless/1.2 Android");
+                c.setRequestProperty("User-Agent",incy?"INCY/4.0.9/android":"LocalVless/1.2 Android");
                 c.setRequestProperty("Accept",incy?"*/*":"text/plain, */*;q=0.5");
                 c.setRequestProperty("x-device-os","Android");
                 c.setRequestProperty("x-ver-os",Build.VERSION.RELEASE);
                 c.setRequestProperty("x-device-model",Build.MODEL);
                 if(incy){
-                    c.setRequestProperty("x-client","INCY");c.setRequestProperty("x-app-version","1.2");
+                    c.setRequestProperty("x-client","INCY");c.setRequestProperty("x-app-version","4.0.9");
                     c.setRequestProperty("x-device-locale",Locale.getDefault().toLanguageTag());
                     c.setRequestProperty("Accept-Language",Locale.getDefault().toLanguageTag());
                 }
@@ -470,13 +488,17 @@ public final class Panel {
                     target=next;continue;
                 }
                 if(status!=200)throw new IOException("HTTP "+status);
+                if(c.getContentLengthLong()>4194304)throw new IOException("limit");
                 ByteArrayOutputStream b=new ByteArrayOutputStream();
                 try(InputStream in=c.getInputStream()){
                     byte[] chunk=new byte[8192];int count;
                     while((count=in.read(chunk))!=-1){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();if(b.size()+count>4194304)throw new IOException("limit");b.write(chunk,0,count);}
                 }
                 return b.toString("UTF-8");
-            }finally{if(connection==c)connection=null;c.disconnect();}
+            }finally{
+                synchronized(this){if(connection==c)connection=null;}
+                c.disconnect();
+            }
         }
         throw new IOException();
     }

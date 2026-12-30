@@ -1,5 +1,6 @@
 package local;
 import java.nio.file.*;
+import java.util.List;
 import org.json.*;
 import llc.itdev.incy.domain.model.*;
 import llc.itdev.incy.data.local.PreferencesManager.Preferences;
@@ -25,11 +26,26 @@ public class DailyTest {
  assert json.decodeFromString(ss,json.encodeToString(ss,sub)).h().equals("https://example.org/sub");
  assert !Daily.linked(json.decodeFromString(ss,entry.put("url","vless://test").toString()));
  }
- var dir=Files.createTempDirectory("daily-test");long now=System.currentTimeMillis();assert Daily.due(dir.toFile(),"a","b",now,now);
+ var dir=Files.createTempDirectory("daily-test");
+ try{
+ var prefs=dir.resolve("preferences.json");
+ Files.writeString(prefs,"{\"selectedServerId\":\"fixture\",\"unknown\":true,\"autoUpdateEnabled\":false}");
+ Daily.migrate(prefs.toFile());
+ var migrated=Files.readString(prefs);
+ var saved=new JSONObject(migrated);
+ assert saved.getBoolean("unknown")&&saved.getString("selectedServerId").equals("fixture");
+ assert saved.getBoolean("autoUpdateEnabled")&&saved.getInt("autoUpdateInterval")==1440;
+ Daily.migrate(prefs.toFile());assert Files.readString(prefs).equals(migrated);
+ Files.writeString(prefs,"{broken");Daily.migrate(prefs.toFile());assert Files.readString(prefs).equals("{broken");
+ long now=System.currentTimeMillis();assert Daily.due(dir.toFile(),"a","b",now,now);
  for(String s:new String[]{"geoip","geosite"})Files.writeString(dir.resolve(s+".dat"),"last-good");
  assert !Daily.due(dir.toFile(),"a","b",now,now+Daily.DAY-1);
  assert Daily.due(dir.toFile(),"a","b",now,now+Daily.DAY);
  if(Daily.DAY<10000){Thread.sleep(Daily.DAY+20);assert Daily.due(dir.toFile(),"a","b",now,System.currentTimeMillis());}
+ }finally{
+ for(String file:List.of("geoip.dat","geosite.dat","preferences.json"))Files.deleteIfExists(dir.resolve(file));
+ Files.delete(dir);
+ }
  System.out.println("Daily test OK "+Daily.DAY);
  }
 }

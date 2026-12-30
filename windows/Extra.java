@@ -94,7 +94,12 @@ public class Extra {
   win.getRootPane().registerKeyboardAction(e->win.dispose(),KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE,0),JComponent.WHEN_IN_FOCUSED_WINDOW);
  }
  static void copy(String s){if(!s.isBlank())Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(s),null);}
- record Entry(String name,JSONObject data,String raw,boolean original){public String toString(){return name;}}
+ record Entry(String name,JSONObject data,String raw,boolean original,String searchName,String searchAddress){
+  Entry(String name,JSONObject data,String raw,boolean original){
+   this(name,data,raw,original,name.toLowerCase(Locale.ROOT),data.optString("address").toLowerCase(Locale.ROOT));
+  }
+  public String toString(){return name;}
+ }
  static String enc(String s){return URLEncoder.encode(s,UTF_8).replace("+","%20");}
  static String link(JSONObject o){
  String proto=o.optString("proxyProtocol").toLowerCase(Locale.ROOT);
@@ -104,7 +109,7 @@ public class Extra {
  var kv=pair.split(":");Object val=o.opt(kv[0]);String s=val instanceof JSONArray ar?ar.join(",").replace("\"",""):o.optString(kv[0],"");if(!s.isBlank())q.add(kv[kv.length-1]+"="+enc(s));}
  if(o.optBoolean("allowInsecure"))q.add("allowInsecure=1");
  return proto+"://"+enc(o.optString(proto.equals("vless")?"uuid":"password"))+"@"+host+":"+o.optInt("port")+"?"+q+"#"+enc(o.optString("name"));}
- private static final Pattern JSON_KEYS=Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"(?=\\s*:)|\\b(?:true|false|null)\\b");
+ private static final Pattern JSON_KEYS=Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"(?=\\s*:)|\\b(?:true|false|null)\\b");
  private static final ClassValue<Field[]> MODEL_FIELDS=new ClassValue<>(){
   protected Field[] computeValue(Class<?> type){
    return Arrays.stream(type.getDeclaredFields()).filter(f->!Modifier.isStatic(f.getModifiers()))
@@ -128,22 +133,39 @@ public class Extra {
  final javax.swing.table.DefaultTableModel rows=new javax.swing.table.DefaultTableModel(new String[]{"Параметр","Значение"},0){public boolean isCellEditable(int r,int c){return false;}};
  final JTable table=new JTable(rows);
  List<Entry> all=new ArrayList<>();
- private SwingWorker<List<Entry>,Void> request;
+ private abstract static class Preview extends SwingWorker<List<Entry>,Void>{
+  volatile HttpsURLConnection connection;
+  void stop(){
+   cancel(true);
+   var c=connection;
+   if(c!=null)Thread.startVirtualThread(c::disconnect);
+  }
+ }
+ private Preview request;
  private void cancelPreview(){
-  if(request!=null){var pending=request;request=null;pending.cancel(true);}
+  if(request!=null){var pending=request;request=null;pending.stop();}
  }
  void local(){cancelPreview();all=new ArrayList<>();if(servers!=null)for(Object v:(List<?>)servers.getValue())try{all.add(model(v,null));}catch(Exception ignored){}all.sort(Comparator.comparing(Entry::name,String.CASE_INSENSITIVE_ORDER));filter();if(servers==null)msg("Список ещё не загружен. Откройте раздел «Серверы» в INCY.");}
  void filter(){
   String term=search.getText().toLowerCase(Locale.ROOT);
   var visible=new ArrayList<Entry>();
-  int gr=0;for(Entry e:all){String name=e.name.toLowerCase(Locale.ROOT);boolean g=name.contains("серый список");if(g)gr++;if((!gray.isSelected()||g)&&(term.isEmpty()||name.contains(term)||e.data.optString("address").toLowerCase(Locale.ROOT).contains(term)))visible.add(e);}
+  Entry selected=list.getSelectedValue();int keep=0,gr=0;
+  for(Entry e:all){
+   boolean g=e.searchName.contains("серый список");if(g)gr++;
+   if((!gray.isSelected()||g)&&(e.searchName.contains(term)||e.searchAddress.contains(term))){
+    if(e==selected)keep=visible.size();
+    visible.add(e);
+   }
+  }
  list.setValueIsAdjusting(true);
- try{items.clear();items.addAll(visible);if(!items.isEmpty())list.setSelectedIndex(0);}
+ try{items.clear();items.addAll(visible);if(!items.isEmpty())list.setSelectedIndex(keep);}
  finally{list.setValueIsAdjusting(false);}
 
  count.setText("Показано "+items.size()+" из "+all.size()+"    ·    Серый список "+gr);if(items.isEmpty())render();}
  void flatten(Object o,String k){if(o instanceof JSONObject j&&!j.isEmpty()){for(String a:new TreeSet<>(j.keySet()))flatten(j.get(a),k.isEmpty()?a:k+"."+a);}else if(o instanceof JSONArray a&&!a.isEmpty()){for(int i=0;i<a.length();i++)flatten(a.get(i),k+"["+i+"]");}else rows.addRow(new Object[]{k,String.valueOf(o)});}
- void render(){rows.setRowCount(0);Entry e=list.getSelectedValue();src.setText("");json.setText("");origin.setText("");if(e==null)return;
+ private Entry rendered;
+ void render(){Entry e=list.getSelectedValue();if(e==rendered)return;rendered=e;
+ rows.setRowCount(0);src.setText("");json.setText("");origin.setText("");if(e==null)return;
  flatten(e.data,"");src.setText(e.raw);src.setCaretPosition(0);origin.setText(e.original?"Сохранённый фрагмент":"Восстановленная ссылка · возможны отличия");if(e.raw.isBlank())origin.setText("Исходник не сохранён. Доступен JSON модели.");
  String s=e.data.toString(2);boolean full=false;try{if(e.raw.stripLeading().startsWith("{")){s=new JSONObject(e.raw).toString(2);full=true;}}catch(Exception ignored){}
  tabs.setTitleAt(1,full?"JSON · профиль":"JSON · модель");json.setText(s);json.setCaretPosition(0);
@@ -161,12 +183,20 @@ public class Extra {
  var a=new JTextArea(7,46);a.setLineWrap(true);var id=new JCheckBox("Отправить отдельный HWID предпросмотра");var ua=new JCheckBox("User-Agent INCY/3.9.13/windows",true);
  if(JOptionPane.showConfirmDialog(win,new Object[]{"HTTPS, ссылки, Base64 или JSON",new JScrollPane(a),ua,id},"Предпросмотр без сохранения",2)!=0)return;
  String input=a.getText().strip();boolean send=id.isSelected(),agent=ua.isSelected();count.setText("Загрузка…");
- request=new SwingWorker<List<Entry>,Void>(){protected List<Entry> doInBackground()throws Exception{
+ request=new Preview(){protected List<Entry> doInBackground()throws Exception{
  if(!input.startsWith("https://")||input.contains("\n"))return parse(input);
  HttpsURLConnection c=(HttpsURLConnection)URI.create(input).toURL().openConnection();c.setUseCaches(false);c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(12000);
  if(agent)c.setRequestProperty("User-Agent","INCY/3.9.13/windows");
  if(send){var prefs=java.util.prefs.Preferences.userNodeForPackage(Extra.class).node("IncyPreview");String hw=prefs.get("id",null);if(hw==null){hw=UUID.randomUUID().toString();prefs.put("id",hw);}c.setRequestProperty("x-hwid",hw);c.setRequestProperty("x-device-os","Windows");c.setRequestProperty("x-ver-os",System.getProperty("os.version"));c.setRequestProperty("x-device-model",System.getProperty("os.arch"));}
- try{if(c.getResponseCode()!=200)throw new IOException();try(var in=c.getInputStream()){byte[] b=in.readNBytes(4194305);if(b.length>4194304)throw new IOException();return parse(new String(b,UTF_8));}}finally{c.disconnect();}}
+ connection=c;
+ try{
+  if(isCancelled()||c.getResponseCode()!=200||c.getContentLengthLong()>4194304)throw new IOException();
+  try(var in=c.getInputStream()){
+   byte[] b=in.readNBytes(4194305);
+   if(isCancelled()||b.length>4194304)throw new IOException();
+   return parse(new String(b,UTF_8));
+  }
+ }finally{connection=null;c.disconnect();}}
  protected void done(){
   if(request!=this)return;
   request=null;
@@ -175,7 +205,7 @@ public class Extra {
  request.execute();}
  void showPanel(){
  win.addWindowListener(new WindowAdapter(){public void windowClosed(WindowEvent e){
-  cancelPreview();all=List.of();items.clear();rows.setRowCount(0);src.setText("");json.setText("");
+  cancelPreview();all=List.of();rendered=null;items.clear();rows.setRowCount(0);src.setText("");json.setText("");
  }});
  list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);list.setFixedCellWidth(226);
  list.addListSelectionListener(e->{if(!e.getValueIsAdjusting())render();});

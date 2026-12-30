@@ -1,3 +1,4 @@
+param([switch]$SetupOnly)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try{
@@ -14,7 +15,7 @@ try{
  Copy-Item ../shared/*.dat pkg/incy/config/data/geo_profiles/bcf6c8
  Copy-Item incy.cfg pkg/incy/app -Force
  $app="pkg/incy/app"
- $jar="$app/incy-desktop-3.9.12.jar"
+ $jar="$app/incy-desktop-3.9.13.jar"
  $out=(Resolve-Path ../outputs).Path
  javac -encoding UTF-8 -cp $asm -d build/patch Patch.java Managed.java PrivateMenus.java Actions.java
  if($LASTEXITCODE){throw 'ASM compiler'}
@@ -40,7 +41,7 @@ try{
  Push-Location pkg/incy
  try{
   7z a -tzip -mx=5 "$zip" ".\*"|Select-Object -Last 3
-  if($LASTEXITCODE){throw 'portable'}
+  if($LASTEXITCODE){throw 'setup payload'}
  }finally{Pop-Location}
  & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "/resource:$zip,payload.zip" "/out:$exe" "$dest\InstallerFinal.cs"
  if($LASTEXITCODE){throw 'setup'}
@@ -49,12 +50,17 @@ try{
  7z x -y -obuild/upgrade/setup-test $previous|Select-Object -Last 2
  if($LASTEXITCODE){throw 'previous build'}
  $pref='build/upgrade/setup-test/config/preferences.json'
+ Add-Content -LiteralPath $pref -Value ' '
  $before=(Get-FileHash $pref).Hash
  foreach($dir in 'build/clean','build/upgrade'){
    $proc=Start-Process -WorkingDirectory (Resolve-Path $dir) -FilePath $exe -ArgumentList "/test" -WindowStyle Hidden -PassThru -Wait
-   if($proc.ExitCode -or (Get-FileHash "$dir/setup-test/app/incy-desktop-3.9.12.jar").Hash -ne $hash){throw $dir}
+   if($proc.ExitCode -or (Get-FileHash "$dir/setup-test/app/incy-desktop-3.9.13.jar").Hash -ne $hash){throw $dir}
+   foreach($file in 'incy.exe','app/incy.cfg','app/resources/bin/incy-worker.exe','app/resources/bin/incycore.dll'){
+     if((Get-FileHash "$dir/setup-test/$file").Hash -ne (Get-FileHash "pkg/incy/$file").Hash){throw "$dir mismatch: $file"}
+   }
    Write-Output "$dir OK"
  }
  if($before -ne (Get-FileHash $pref).Hash){throw 'settings overwritten'}
- Copy-Item $exe,$zip $out
+ Copy-Item $exe $out
+ if($SetupOnly){Remove-Item -LiteralPath $zip}else{Copy-Item $zip $out}
 }finally{Remove-Item Env:INCY_TEST_PIN -ErrorAction SilentlyContinue;Pop-Location}

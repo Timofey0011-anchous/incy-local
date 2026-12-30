@@ -158,13 +158,13 @@ public class Extra {
  void code(){try{String s=tabs.getSelectedIndex()==1?json.getText():src.getText();if(!s.isBlank())JOptionPane.showMessageDialog(win,new ImageIcon(qr(s)),"QR · содержит данные доступа",JOptionPane.PLAIN_MESSAGE);}catch(Exception ex){msg("Слишком много данных для QR. Скопируйте текст.");}}
  void preview(){
  if(request!=null)return;
- var a=new JTextArea(7,46);a.setLineWrap(true);var id=new JCheckBox("Отправить отдельный HWID предпросмотра");var ua=new JCheckBox("User-Agent INCY/3.9.12/windows",true);
+ var a=new JTextArea(7,46);a.setLineWrap(true);var id=new JCheckBox("Отправить отдельный HWID предпросмотра");var ua=new JCheckBox("User-Agent INCY/3.9.13/windows",true);
  if(JOptionPane.showConfirmDialog(win,new Object[]{"HTTPS, ссылки, Base64 или JSON",new JScrollPane(a),ua,id},"Предпросмотр без сохранения",2)!=0)return;
  String input=a.getText().strip();boolean send=id.isSelected(),agent=ua.isSelected();count.setText("Загрузка…");
  request=new SwingWorker<List<Entry>,Void>(){protected List<Entry> doInBackground()throws Exception{
  if(!input.startsWith("https://")||input.contains("\n"))return parse(input);
  HttpsURLConnection c=(HttpsURLConnection)URI.create(input).toURL().openConnection();c.setUseCaches(false);c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(12000);
- if(agent)c.setRequestProperty("User-Agent","INCY/3.9.12/windows");
+ if(agent)c.setRequestProperty("User-Agent","INCY/3.9.13/windows");
  if(send){var prefs=java.util.prefs.Preferences.userNodeForPackage(Extra.class).node("IncyPreview");String hw=prefs.get("id",null);if(hw==null){hw=UUID.randomUUID().toString();prefs.put("id",hw);}c.setRequestProperty("x-hwid",hw);c.setRequestProperty("x-device-os","Windows");c.setRequestProperty("x-ver-os",System.getProperty("os.version"));c.setRequestProperty("x-device-model",System.getProperty("os.arch"));}
  try{if(c.getResponseCode()!=200)throw new IOException();try(var in=c.getInputStream()){byte[] b=in.readNBytes(4194305);if(b.length>4194304)throw new IOException();return parse(new String(b,UTF_8));}}finally{c.disconnect();}}
  protected void done(){

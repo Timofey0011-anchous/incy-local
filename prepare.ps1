@@ -15,14 +15,14 @@ try {
  }
  $release='https://github.com/INCY-DEV/incy-platforms/releases/download'
  if($Platform -ne 'android'){
-   Get-VerifiedInput win.zip "$release/desktop-v3.9.12/incy-windows-portable.zip" DE0515C330459CE791E0E2B0AAE92F608192DDE6E4C570EDDA244C777F3CB23D
+   Get-VerifiedInput win.zip "$release/desktop-v3.9.13/incy-windows-portable.zip" 31F38AB5ABCA0A7A32520E3B0438462CA9A9A91F27E02407B6864715794F8A81
    $maven='https://repo.maven.apache.org/maven2'
    Get-VerifiedInput asm-9.9.jar "$maven/org/ow2/asm/asm/9.9/asm-9.9.jar" 03D99A74AD1EE5C71334EF67437F4EF4FE3488CAA7C96D8645ABC73C8E2017D4
    Get-VerifiedInput asm-tree-9.9.jar "$maven/org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar" 42178F3775C9C63F9E5E1446747D29B4ECA4D91BD6E75E5C43CFA372A47D38C6
    Get-VerifiedInput zxing-core.jar "$maven/com/google/zxing/core/3.5.4/core-3.5.4.jar" 71DE5D89341B5FCF5DD89DA7F44E84D825D0E084CDF3EC77C9ABE26B0F0CEB13
    if(Test-Path windows/pkg){throw 'Use a clean checkout or move the generated windows/pkg directory first'}
    [IO.Compression.ZipFile]::ExtractToDirectory("$PWD/.cache/win.zip","$PWD/windows/pkg")
-   Copy-Item windows/pkg/incy/app/incy-desktop-3.9.12.jar windows/base.jar
+   Copy-Item windows/pkg/incy/app/incy-desktop-3.9.13.jar windows/base.jar
    Copy-Item windows/incy.cfg,.cache/zxing-core.jar windows/pkg/incy/app -Force
    Copy-Item windows/LICENSE-ZXing.txt windows/pkg/incy
    Copy-Item windows/config/* windows/pkg/incy/config -Recurse -Force

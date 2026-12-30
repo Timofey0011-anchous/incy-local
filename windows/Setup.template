@@ -6,9 +6,9 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using System.Drawing;
 [assembly:AssemblyTitle("INCY Local · Установка")]
-[assembly:AssemblyVersion("3.9.12.4")]
+[assembly:AssemblyVersion("3.9.13.0")]
 class Setup {
- const string title="INCY Local  ·  3.9.12";
+ const string title="INCY Local  ·  3.9.13";
  static string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","INCY Local");
  static string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"INCY Local.lnk");
  static string Hash(string path){
@@ -16,12 +16,14 @@ class Setup {
  using(var file=File.OpenRead(path))return BitConverter.ToString(alg.ComputeHash(file)).Replace("-","");
  }
  static void Upgrade(string dest,ProgressBar bar){
- const string rel="app/incy-desktop-3.9.12.jar";
+ const string rel="app/incy-desktop-3.9.13.jar";
  var jar=Path.Combine(dest,rel);
- if(!File.Exists(jar)||!File.Exists(Path.Combine(dest,"config",".portable"))||!File.Exists(Path.Combine(dest,"app","zxing-core.jar")))throw new IOException("Выберите папку INCY Local 3.9.12 либо новую папку.");
+ bool previous=!File.Exists(jar);
+ if(previous)jar=Path.Combine(dest,"app/incy-desktop-3.9.12.jar");
+ if(!File.Exists(jar)||!File.Exists(Path.Combine(dest,"config",".portable"))||!File.Exists(Path.Combine(dest,"app","zxing-core.jar")))throw new IOException("Выберите папку INCY Local 3.9.12 или 3.9.13 либо новую папку.");
  var before=Hash(jar);
- if(before=="NEWHASH"){if(bar!=null)bar.Value=100;return;}
- if(before!="6EF8123598E1078F9B090693EDF622D5E493D1F3E8EB415BE927B936C0493451"&&before!="31766EBDDBDBE6B1CFD91C532A45DD06166FBC900B717D038DCBA0317C16E285"&&before!="E5D537F6303B142B71E1186F832D2FF8F22A6A6B3E9296D4538C2EC24E9D490A"&&before!="2B79137923EA71C470D24C59A7030A0B25D86ECAED343D065C31705261B366FE"&&before!="8131C3E9A952BD4CAAFCC440223BD8EBE8E42115841CEB87BDC533002655BFFB"&&before!="2A9F9AA99FBDAC7B5521E14E18979A6B69BF011A1B9C4D5B92EE818F2D3257FC")throw new IOException("Неизвестная версия приложения. Выберите новую папку.");
+ if(!previous&&before=="NEWHASH"){if(bar!=null)bar.Value=100;return;}
+ if(!previous||before!="6EF8123598E1078F9B090693EDF622D5E493D1F3E8EB415BE927B936C0493451"&&before!="31766EBDDBDBE6B1CFD91C532A45DD06166FBC900B717D038DCBA0317C16E285"&&before!="E5D537F6303B142B71E1186F832D2FF8F22A6A6B3E9296D4538C2EC24E9D490A"&&before!="2B79137923EA71C470D24C59A7030A0B25D86ECAED343D065C31705261B366FE"&&before!="8131C3E9A952BD4CAAFCC440223BD8EBE8E42115841CEB87BDC533002655BFFB"&&before!="2A9F9AA99FBDAC7B5521E14E18979A6B69BF011A1B9C4D5B92EE818F2D3257FC")throw new IOException("Неизвестная версия приложения. Выберите новую папку.");
  if(bar!=null&&MessageBox.Show("Обновить INCY Local в этой папке? Перед обновлением полностью закройте приложение. Подписки и настройки сохранятся.",title,MessageBoxButtons.OKCancel)!=DialogResult.OK)throw new OperationCanceledException();
  foreach(var proc in Process.GetProcessesByName("incy")){
  using(proc){
@@ -29,16 +31,24 @@ class Setup {
  try{path=proc.MainModule.FileName;}catch{}
  if(String.Equals(path,Path.Combine(dest,"incy.exe"),StringComparison.OrdinalIgnoreCase))throw new IOException("Закройте INCY Local через трей.");
  }}
- var temp=jar+"."+Guid.NewGuid().ToString("N")+".tmp";
+ // 3.9.13 also ships a new launcher, configuration, worker and native core.
+ // The runtime is identical. Never swap the user's config directory.
+ var app=Path.Combine(dest,"app");
+ var exe=Path.Combine(dest,"incy.exe");
+ var backup=app+".previous";
+ if(Directory.Exists(backup)||File.Exists(exe+".previous"))throw new IOException("Сохраните прежнюю резервную копию app.previous и incy.exe.previous в другой папке.");
+ var stage=dest+".update-"+Guid.NewGuid().ToString("N");
+ Directory.CreateDirectory(stage);
  try{
- using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
- using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
- var entry=zip.GetEntry(rel);if(entry==null)throw new IOException("Повреждён пакет обновления");
- entry.ExtractToFile(temp);
- }
- if(Hash(temp)!="NEWHASH")throw new IOException("Нарушена целостность пакета");
- File.Replace(temp,jar,jar+".previous");
- }finally{if(File.Exists(temp))File.Delete(temp);}
+ Unpack(stage,bar);
+ if(Hash(Path.Combine(stage,rel))!="NEWHASH")throw new IOException("Нарушена целостность пакета");
+ Directory.Move(app,backup);
+ try{
+ Directory.Move(Path.Combine(stage,"app"),app);
+ try{File.Replace(Path.Combine(stage,"incy.exe"),exe,exe+".previous");}
+ catch{Directory.Move(app,Path.Combine(stage,"app"));throw;}
+ }catch{Directory.Move(backup,app);throw;}
+ }finally{Directory.Delete(stage,true);}
  if(bar!=null)bar.Value=100;
  }
 
@@ -48,6 +58,11 @@ class Setup {
  string temp=dest+".install-"+Guid.NewGuid().ToString("N");
  Directory.CreateDirectory(temp);
  try{
+ Unpack(temp,bar);
+ Directory.Move(temp,dest);
+ }finally{if(Directory.Exists(temp))Directory.Delete(temp,true);}
+ }
+ static void Unpack(string temp,ProgressBar bar){
  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
  using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
  int i=0;
@@ -61,8 +76,6 @@ class Setup {
  if(bar!=null){bar.Value=++i*100/zip.Entries.Count;Application.DoEvents();}
  }}
  if(!File.Exists(Path.Combine(temp,"incy.exe"))||!File.Exists(Path.Combine(temp,"config","preferences.json")))throw new IOException("Не хватает файлов");
- Directory.Move(temp,dest);
- }finally{if(Directory.Exists(temp))Directory.Delete(temp,true);}
  }
  [STAThread] static int Main(string[] args){
  if(args.Length==1&&args[0]=="/test"){try{Extract(Path.Combine(Environment.CurrentDirectory,"setup-test"),null);return 0;}catch{return 2;}}

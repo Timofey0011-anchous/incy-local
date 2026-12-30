@@ -6,7 +6,7 @@ import llc.itdev.incy.data.local.PreferencesManager.Preferences;
 import kotlinx.serialization.json.Json;
 public class DailyTest {
  public static void main(String[] args)throws Exception{
- for(String c:new String[]{"b.c.c.s","b.c.c.l","b.c.c.u","service.Q$h$1$1","service.L","service.L$d","data.c.f$o"})Class.forName("llc.itdev.incy."+c,false,DailyTest.class.getClassLoader()).getDeclaredMethods();
+ for(String c:new String[]{"b.c.c.s","b.c.c.l","b.c.c.u","service.U$h$1$1","service.O","service.O$d","data.c.f$o"})Class.forName("llc.itdev.incy."+c,false,DailyTest.class.getClassLoader()).getDeclaredMethods();
  var json=Json.Default;
  var ps=Preferences.Companion.serializer();
  for(int hours:new int[]{0,1,6,24,72,168}){

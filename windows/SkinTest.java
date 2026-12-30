@@ -9,7 +9,7 @@ import llc.itdev.incy.data.local.PreferencesManager.Preferences;
 class SkinTest {
  static Object field(Object o,String k)throws Exception{var f=o.getClass().getDeclaredField(k);f.setAccessible(true);return f.get(o);}
  public static void main(String[] args)throws Exception{
- for(String c:List.of("b.c.c.v","b.d.j","data.local.PreferencesManager","MainKt","platform.av"))Class.forName("llc.itdev.incy."+c,false,Test.class.getClassLoader()).getDeclaredMethods();
+ for(String c:List.of("b.c.c.v","b.d.j","data.local.PreferencesManager","MainKt","platform.ax"))Class.forName("llc.itdev.incy."+c,false,Test.class.getClassLoader()).getDeclaredMethods();
  var type=Class.forName("llc.itdev.incy.b.b.a");var fac=Class.forName("llc.itdev.incy.b.b.p").getField("a").get(null);for(Object t:type.getEnumConstants()){Object palette=fac.getClass().getMethod("a",type).invoke(fac,t);System.out.println(t+" "+type.getMethod("a").invoke(t)+" "+Long.toHexString((long)field(palette,"c")));assert type.getMethod("valueOf",String.class).invoke(null,t.toString())==t;}
  String pref=Files.readString(Path.of("pkg/incy/config/preferences.json"));
  var serializer=Preferences.Companion.serializer();

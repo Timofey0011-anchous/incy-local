@@ -21,7 +21,7 @@ try{
   javac --release 21 -encoding UTF-8 -cp "$app/*" -d "$dir/classes" @sources
   if($LASTEXITCODE){throw 'probe'}
   if($day -ne '86400000'){
-    jar uf "$app/incy-desktop-3.9.12.jar" -C "$dir/classes" local/Daily.class
+    jar uf "$app/incy-desktop-3.9.13.jar" -C "$dir/classes" local/Daily.class
     if($LASTEXITCODE){throw 'test variant'}
   }
   jar cf "$app/probe.jar" -C "$dir/classes" local
